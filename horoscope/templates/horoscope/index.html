@@ -1,0 +1,104 @@
+<!-- horoscope/templates/horoscope/index.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>АстроГороскоп</title>
+    <link rel="stylesheet" href="{% static 'horoscope/css/style.css' %}">
+</head>
+<body>
+    <!-- Звездный фон -->
+    <div class="stars" id="stars"></div>
+
+    <!-- Приветствие и выход (только для авторизованных) -->
+    {% if user.is_authenticated %}
+    <div class="user-welcome" id="user-welcome">Привет, {{ user.first_name|default:user.username }}!</div>
+    <button class="logout-btn" id="logout-btn" onclick="location.href='{% url 'logout' %}'">Выйти</button>
+    {% endif %}
+
+    <!-- Основной контейнер -->
+    <div class="container">
+        <!-- Главная форма -->
+        <div class="content-section active" id="main-form">
+            <h1>АстроГороскоп</h1>
+            <p class="subtitle">Узнайте, что звёзды приготовили для вас сегодня</p>
+
+            {% if not user.is_authenticated %}
+            <div class="auth-required" id="auth-required">
+                <p style="color: #2c3e50; margin-bottom: 10px;">Для получения гороскопа необходимо войти в систему</p>
+                <div class="auth-buttons">
+                    <button class="btn" onclick="location.href='{% url 'login' %}'" style="width: auto; padding: 10px 20px;">Войти</button>
+                    <button class="btn btn-secondary" onclick="location.href='{% url 'register' %}'" style="width: auto; padding: 10px 20px;">Регистрация</button>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="zodiac-sign">Знак зодиака</label>
+                <select id="zodiac-sign" {% if not user.is_authenticated %}disabled{% endif %}>
+                    <option value="" disabled selected>Выберите ваш знак</option>
+                    {% for zodiac in zodiac_data %}
+                    <option value="{{ zodiac.value }}">{{ zodiac.emoji }} {{ zodiac.name }} ({{ zodiac.dates }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="period">Период</label>
+                <select id="period" {% if not user.is_authenticated %}disabled{% endif %}>
+                    <!-- Заполнится JavaScript -->
+                </select>
+            </div>
+
+            <button class="btn" id="get-horoscope" {% if not user.is_authenticated %}disabled{% endif %}>Рассчитать гороскоп</button>
+
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Загрузка -->
+        <div class="content-section" id="loading-section">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Идет расчет вашего гороскопа</div>
+            <div class="loading-subtext">Звёзды выстраиваются в нужной последовательности...</div>
+        </div>
+
+        <!-- Результаты -->
+        <div class="content-section" id="results-section">
+            <div class="horoscope-header">
+                <div class="zodiac-sign" id="result-zodiac-sign"></div>
+                <div class="period" id="result-period"></div>
+            </div>
+
+            <div class="categories-nav" id="categories-nav">
+                <!-- Кнопки категорий -->
+            </div>
+
+            <div id="categories-content">
+                <!-- Контент категорий -->
+            </div>
+
+            <button class="btn btn-secondary" onclick="showSection('main-form')">Новый гороскоп</button>
+        </div>
+    </div>
+
+    <script src="{% static 'horoscope/js/main.js' %}"></script>
+    <script>
+        // Передаем CSRF токен для AJAX запросов
+        const csrfToken = "{{ csrf_token }}";
+        const isAuthenticated = {{ user.is_authenticated|yesno:"true,false" }};
+        
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            initApp();
+        });
+    </script>
+</body>
+</html>
